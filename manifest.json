@@ -1,0 +1,16 @@
+{
+  "name": "خرسانة فوري",
+  "short_name": "khrsana",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#1f1f1f",
+  "theme_color": "#ff7a00",
+  "icons": [
+    {
+      "src": "logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
