@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>خرسانة فوري - Adl Dola</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="logo.jpg">
+<meta name="theme-color" content="#ff7a00">
+<style>
+body{font-family:sans-serif;background:#f5f5f5;margin:0}
+header{background:#1f1f1f;color:#fff;padding:15px;text-align:center}
+header img{width:90px;height:90px;border-radius:50%;object-fit:cover}
+header h1{margin:5px 0;color:#ff7a00}
+.container{padding:15px}
+.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.card b{font-size:16px}
+.card span{color:#ff7a00;font-weight:bold}
+button{background:#ff7a00;color:#fff;border:none;padding:8px 14px;border-radius:8px;font-size:16px}
+#total{position:fixed;bottom:0;left:0;right:0;background:#1f1f1f;color:#fff;padding:15px;text-align:center;font-weight:bold}
+#total a{display:block;background:#25D366;color:#fff;text-decoration:none;padding:12px;border-radius:10px;margin-top:10px}
+input{width:60px;text-align:center;padding:5px}
+.admin{background:#fff;margin:15px;padding:15px;border-radius:12px}
+.admin input{width:100%;padding:10px;margin:5px 0;box-sizing:border-box}
+</style>
+</head>
+<body>
+<header><img src="logo.jpg"><h1>خرسانة فوري</h1><p>Adl Dola - توصيل سريع</p></header>
+<div id="status" style="text-align:center;font-size:13px;color:#888">جاري تحميل الأسعار...</div>
+<div class="container" id="products"></div>
+<div class="admin">
+<h3>🔒 دخول المدير</h3>
+<input type="password" id="pass" placeholder="كلمة السر">
+<button onclick="login()">دخول</button>
+<div id="adminPanel" style="display:none">
+<h4>تعديل الأسعار من هنا</h4>
+<div id="editList"></div>
+<p style="font-size:12px;color:#888">غير هنا وبعدين غير نفس السعر في الشيت عشان يوصل للعميل</p>
+</div>
+</div>
+<div style="height:120px"></div>
+<div id="total">الإجمالي: 0 ج <a id="wa" href="#" target="_blank">اطلب واتساب 🟢</a></div>
+<script>
+const SHEET_CSV = "https://docs.google.com/spreadsheets/d/1uzpLiD9Jbtp108fZlDw0DAbJRDqvxkrNv4Haw_889Zo/export?format=csv&gid=0";
+let items=[{name:"c300",price:2300,unit:"م3"},{name:"c350",price:2400,unit:"م3"},{name:"c200",price:1900,unit:"م3"}];
+let qty={};
+function render(){
+let html="";
+items.forEach((it,i)=>{
+qty[i]=qty[i]||0;
+html+=`<div class="card"><div><b>${it.name}</b><br><span>${it.price.toLocaleString()} ج / ${it.unit}</span></div><div><button onclick="chg(${i},-1)">-</button> <input value="${qty[i]}" readonly> <button onclick="chg(${i},1)">+</button></div></div>`;
+});
+document.getElementById("products").innerHTML=html;
+let ehtml="";
+items.forEach((it,i)=>{ ehtml+=`<label>${it.name}</label><input id="p${i}" value="${it.price}" type="number" onchange="savePrice(${i})">`; });
+document.getElementById("editList").innerHTML=ehtml;
+update();
+}
+function chg(i,d){qty[i]=Math.max(0,(qty[i]||0)+d);render();}
+function update(){
+let total=0,msg="طلب جديد من خرسانة فوري:%0A";
+items.forEach((it,i)=>{if(qty[i]>0){let s=qty[i]*it.price;total+=s;msg+=`${it.name} x ${qty[i]} = ${s.toLocaleString()} ج%0A`;}});
+document.getElementById("total").firstChild.textContent=`الإجمالي: ${total.toLocaleString()} ج `;
+document.getElementById("wa").href=`https://wa.me/201035632291?text=${msg}الإجمالي: ${total.toLocaleString()} ج`;
+}
+function login(){
+if(document.getElementById("pass").value=="4791"){document.getElementById("adminPanel").style.display="block";alert("أهلا بيك يا مدير");}
+else alert("كلمة السر غلط");
+}
+function savePrice(i){ items[i].price = Number(document.getElementById("p"+i).value); render(); alert("اتحفظ عندك، عدله في الشيت كمان عشان يوصل للعميل"); }
+async function load(){
+try{
+let r=await fetch(SHEET_CSV); let t=await r.text();
+let lines=t.trim().split("\n"); let arr=[];
+for(let l of lines){
+let c=l.split(",");
+let name=c[0]?.trim().replace(/"/g,"");
+let price=parseFloat(c[1]?.replace(/[^0-9.]/g,""));
+let unit=(c[2]||"م3").trim().replace(/"/g,"")||"م3";
+if(name && !isNaN(price)) arr.push({name,price,unit});
+}
+if(arr.length>0){ items=arr; qty={}; document.getElementById("status").textContent="الأسعار محدثة من الشيت ✅"; }
+}catch(e){ document.getElementById("status").textContent="عرض الأسعار الافتراضية"; }
+render();
+}
+render(); load();
+</script>
+</body>
+</html>
