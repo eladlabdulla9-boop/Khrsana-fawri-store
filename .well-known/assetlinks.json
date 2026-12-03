@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.vercel.khrsana_fawri_store.twa",
+    "sha256_cert_fingerprints": ["3C:D9:3A:32:BD:CC:78:B7:EF:7F:FF:A1:E7:F3:F0:CD:CB:7F:6C:14:03:58:60:55:13:91:77:00:B1:31:9D:09"]
+  }
+}]
