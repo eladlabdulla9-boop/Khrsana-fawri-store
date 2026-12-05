@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>خرسانة فوري</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<style>
+*{box-sizing:border-box}body{font-family:sans-serif;background:#f6f6f6;margin:0;padding-bottom:30px}
+.header{background:#0d0d0d;color:#fff;padding:28px 15px 22px;text-align:center;border-bottom:5px solid #f5b301}
+.logo{width:105px;height:105px;background:#f5b301;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:45px;margin:0 auto 10px;border:4px solid #fff;overflow:hidden}.logo img{width:100%;height:100%;object-fit:cover}
+.header h1{color:#f5b301;margin:5px 0}.header p{color:#ccc;margin:0}
+.card{background:#fff;margin:15px;padding:18px;border-radius:18px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+label{display:block;margin:12px 0 6px;font-weight:bold}
+select,input,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;font-size:16px;background:#fafafa;font-family:inherit}
+.total{background:#fff7d6;border:2px dashed #f5b301;padding:14px;text-align:center;font-size:22px;font-weight:bold;border-radius:14px;margin-top:15px}
+.btn{background:#f5b301;color:#000;border:0;width:100%;padding:15px;border-radius:12px;font-size:18px;font-weight:900;cursor:pointer;margin-top:12px}
+.btn-green{background:#25D366;color:#fff}
+.price{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #eee}
+.badge{display:inline-block;background:#fff3c4;color:#8a6d00;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold}
+.small{font-size:12px;color:#999;text-align:center}
+</style>
+</head>
+<body>
+<div class="header"><div class="logo"><img src="logo.jpg" onerror="this.parentElement.innerHTML='🚚'"></div><h1>خرسانة فوري</h1><p>القاهرة | أكتوبر ● متصل</p></div>
+
+<div class="card"><span class="badge">⚡ بنوصل القاهرة وأكتوبر</span>
+<label>نوع الخرسانة - السعر</label><select id="type" onchange="calc()"></select>
+<label>الكمية - عدد الأمتار</label><input type="number" id="meters" value="20" oninput="calc()">
+<label>📍 الموقع - التوصيل</label><select id="zone" onchange="calc()"></select>
+<label>موقع الصب بالتفصيل</label><input id="loc" placeholder="مثال: أكتوبر - الحي السادس">
+<label>نوع البامب</label><select id="pump" onchange="calc()"></select>
+<div class="total" id="total">الإجمالي: 0 ج</div>
+<button class="btn btn-green" onclick="order()">اطلب على واتساب 01035632291</button></div>
+
+<div class="card"><h3>💰 أسعارنا</h3><div id="prices"></div></div>
+
+<div class="card" style="background:#fffbe6;border:1px solid #f5b301"><h3>🏭 عن المحطة</h3><p id="stationDesc"></p><p><b>إمكانيات:</b> <span id="stationCap"></span><br><b>الاعتماد:</b> <span id="stationCert"></span></p></div>
+
+<div class="card"><h3>🔒 دخول المدير</h3><input type="password" id="pass" placeholder="كلمة السر"><button class="btn" onclick="login()">دخول</button>
+<div id="adminPanel" style="display:none"><hr><h3>لوحة المدير 👑 - التغيير هيوصل للكل</h3>
+<label>وصف المحطة</label><textarea id="a-desc"></textarea>
+<label>إمكانيات المحطة</label><input id="a-cap"><label>اعتماد المحطة</label><input id="a-cert">
+<label>توصيل القاهرة</label><input type="number" id="a-cairo"><label>توصيل أكتوبر</label><input type="number" id="a-oct">
+<label>C200</label><input type="number" id="a-C200"><label>C250</label><input type="number" id="a-C250"><label>C300</label><input type="number" id="a-C300"><label>C350</label><input type="number" id="a-C350">
+<label>بامب 42</label><input type="number" id="a-p42"><label>بامب 55</label><input type="number" id="a-p55">
+<button class="btn" onclick="saveAll()">💾 حفظ - هيتغير عندك وعند العميل فوراً</button></div></div>
+<p class="small">خرسانة فوري © Adl Dola</p>
+
+<script>
+const firebaseConfig = {
+  apiKey: "PUT_YOUR_API_KEY",
+  authDomain: "PUT_YOUR_PROJECT.firebaseapp.com",
+  databaseURL: "https://PUT_YOUR_PROJECT-default-rtdb.firebaseio.com",
+  projectId: "PUT_YOUR_PROJECT",
+  storageBucket: "PUT_YOUR_PROJECT.appspot.com",
+  messagingSenderId: "PUT_ID",
+  appId: "PUT_APP_ID"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+let defaultData={prices:{C200:1900,C250:2100,C300:2350,C350:2500},pumps:{p42:3500,p55:4500},zones:{cairo:8000,oct:7000},desc:"محطة خرسانة جاهزة بخبرة كبيرة في القاهرة وأكتوبر.",cap:"قدرة إنتاجية 120 متر / ساعة - 8 خلاطات - 3 بامب",cert:"معتمدة - معمل جودة",pass:"4791"};
+let data = defaultData;
+db.ref('settings').on('value', snap => { if(snap.exists()){ data = snap.val(); } render(); });
+function render(){
+  let t=document.getElementById('type');t.innerHTML='';for(let k in data.prices){t.innerHTML+=`<option value="${data.prices[k]}" ${k=='C300'?'selected':''}>${k} - ${data.prices[k]} ج</option>`}
+  let p=document.getElementById('pump');p.innerHTML=`<option value="0">بدون بامب - 0 ج</option><option value="${data.pumps.p42}">بامب 42 - ${data.pumps.p42} ج</option><option value="${data.pumps.p55}">بامب 55 - ${data.pumps.p55} ج</option>`;
+  let z=document.getElementById('zone');z.innerHTML=`<option value="${data.zones.cairo}">القاهرة - + ${data.zones.cairo} ج</option><option value="${data.zones.oct}">أكتوبر - + ${data.zones.oct} ج</option>`;
+  let h='';for(let k in data.prices){h+=`<div class="price"><span>${k}</span><b>${data.prices[k]} ج</b></div>`}document.getElementById('prices').innerHTML=h;
+  document.getElementById('stationDesc').innerText=data.desc;document.getElementById('stationCap').innerText=data.cap;document.getElementById('stationCert').innerText=data.cert;
+  calc();
+}
+function calc(){let t=+document.getElementById('type').value||0;let m=+document.getElementById('meters').value||0;let p=+document.getElementById('pump').value||0;let z=+document.getElementById('zone').value||0;document.getElementById('total').innerText='الإجمالي: '+(t*m+p+z).toLocaleString()+' ج';}
+function order(){let type=document.getElementById('type').options[document.getElementById('type').selectedIndex].text;let m=document.getElementById('meters').value;let pump=document.getElementById('pump').options[document.getElementById('pump').selectedIndex].text;let zone=document.getElementById('zone').options[document.getElementById('zone').selectedIndex].text;let loc=document.getElementById('loc').value;let total=document.getElementById('total').innerText;let msg=`طلب جديد - خرسانة فوري%0Aالنوع: ${type}%0Aالكمية: ${m}%0Aالتوصيل: ${zone}%0Aالبامب: ${pump}%0Aالموقع: ${loc}%0A${total}`;window.open('https://wa.me/201035632291?text='+msg);}
+function login(){if(document.getElementById('pass').value==data.pass){document.getElementById('adminPanel').style.display='block';document.getElementById('a-desc').value=data.desc;document.getElementById('a-cap').value=data.cap;document.getElementById('a-cert').value=data.cert;document.getElementById('a-cairo').value=data.zones.cairo;document.getElementById('a-oct').value=data.zones.oct;document.getElementById('a-C200').value=data.prices.C200;document.getElementById('a-C250').value=data.prices.C250;document.getElementById('a-C300').value=data.prices.C300;document.getElementById('a-C350').value=data.prices.C350;document.getElementById('a-p42').value=data.pumps.p42;document.getElementById('a-p55').value=data.pumps.p55;alert('أهلا بيك يا مدير');}else{alert('كلمة السر غلط');}}
+function saveAll(){
+  let newData={prices:{C200:+document.getElementById('a-C200').value,C250:+document.getElementById('a-C250').value,C300:+document.getElementById('a-C300').value,C350:+document.getElementById('a-C350').value},pumps:{p42:+document.getElementById('a-p42').value,p55:+document.getElementById('a-p55').value},zones:{cairo:+document.getElementById('a-cairo').value,oct:+document.getElementById('a-oct').value},desc:document.getElementById('a-desc').value,cap:document.getElementById('a-cap').value,cert:document.getElementById('a-cert').value,pass:data.pass};
+  db.ref('settings').set(newData).then(()=>alert('تم ✅ اتغير عندك وعند كل العملاء فوراً'));
+}
+render();
+</script>
+</body>
+</html>
